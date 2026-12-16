@@ -53,6 +53,14 @@
 <p>When we build automations for a client, we process the client's business data only on the client's instructions and as agreed in writing. Projects may use third-party services such as AI model providers, workflow hosts and databases; we agree these with the client before use.</p>
   <h2>WhatsApp Business Platform</h2>
 <p>RINDAX is a Meta Tech Provider. When a business connects its own WhatsApp Business number to our service through Meta's Embedded Signup, we receive and process that business's WhatsApp messages, message templates and the phone numbers and names of its customers only to deliver the replies and automations the business has set up. We act on the business's instructions, do not sell this data, and do not use it for our own marketing. Message data is stored only as long as the business needs it for its service. The business can disconnect its number at any time, and the business or its customers can ask us to delete their data by writing to info@rindax.com. We will confirm deletion within 30 days.</p>
+<h2>Where data is stored and who processes it</h2>
+<p>We use a small number of service providers to run our WhatsApp and automation services. Each receives only the data it needs to do its job.</p>
+<ul><li><strong>Supabase</strong> (database hosting, Singapore region): stores connected business account IDs, phone number IDs, access tokens and message logs.</li>
+<li><strong>InterServer</strong> (server hosting): runs our self-hosted n8n workflow server, which receives WhatsApp webhooks and sends replies.</li>
+<li><strong>Google Gemini API</strong> (AI model provider): generates reply text from incoming messages, only for businesses that turn on AI replies.</li>
+<li><strong>Meta</strong> (WhatsApp Business Platform): delivers messages between the business and its customers.</li>
+<li><strong>GitHub Pages</strong> (website hosting): hosts rindax.com and stores no WhatsApp data.</li></ul>
+<p>Access tokens are kept on the server side only and are never shown in the browser. We do not share Platform Data with anyone else unless the law requires it, and we review any such request before responding.</p>
 <h2>How long we keep it</h2>
 <p>We keep enquiry messages for as long as needed to respond and for our business records, and project data only for the duration of the engagement unless the client asks otherwise.</p>
 <h2>Your rights</h2>
