@@ -20,7 +20,7 @@
 .wa-btn{display:inline-flex;align-items:center;gap:10px;background:#1877f2;color:#fff;border:0;border-radius:10px;padding:14px 22px;font-size:17px;font-weight:700;cursor:pointer;width:100%;justify-content:center}
 .wa-btn[disabled]{opacity:.5;cursor:not-allowed}
 .wa-btn.busy[disabled]{cursor:wait}
-.cx-form{display:flex;gap:12px;margin:0 0 14px}
+.cx-form{display:flex;flex-direction:column;gap:10px;margin:0 0 14px}
 .cx-field{flex:1;min-width:0}
 .cx-field label{display:block;font-size:13px;font-weight:600;color:#3a4252;margin:0 0 4px}
 .cx-field input{width:100%;box-sizing:border-box;border:1px solid #cfd7e6;border-radius:8px;padding:9px 11px;font-size:15px;font-family:inherit;color:#1c2230;background:#fff}
@@ -30,7 +30,7 @@
 .cx-field .iti__selected-dial-code{font-size:14px;color:#3a4252}
 .cx-field .iti__country-list{font-size:14px}
 .cx-field.bad input{border-color:#c0284a}
-@media (max-width:560px){.cx-form{flex-direction:column;gap:8px}.cx-field input{padding:8px 10px}}
+@media (max-width:560px){.cx-form{gap:8px}.cx-field input{padding:8px 10px}}
 .status{margin-top:20px;padding:14px 16px;border-radius:10px;background:#f3f6fb;font-size:15px;line-height:1.5;display:none}
 .status.ok{background:#e8f7ee;color:#11603a}
 .status.err{background:#fdecef;color:#8a1030}
