@@ -149,6 +149,11 @@ refreshBtn();
 let signupData = null;
 let authCode = null;
 let sent = false;
+let flowStartedAt = 0;
+let lastContact = { name: '', phone: '' };
+let codeWaitTimer = null;
+const STORE_KEY = 'rx_connect_pending';
+const CODE_LIFE_MS = 4.5 * 60 * 1000; /* Meta's code works for 5 minutes */
 
 function show(msg, kind) {
   statusEl.style.display = 'block';
@@ -156,54 +161,90 @@ function show(msg, kind) {
   statusEl.textContent = msg;
 }
 
+function savePending() {
+  try {
+    sessionStorage.setItem(STORE_KEY, JSON.stringify({
+      code: authCode, info: signupData, contact: lastContact, t: Date.now(), sent: sent
+    }));
+  } catch (e) { /* storage blocked, carry on */ }
+}
+function clearPending() {
+  try { sessionStorage.removeItem(STORE_KEY); } catch (e) {}
+}
+
+/* Small step log so we can see where a phone signup stops. No tokens in it. */
+function logStep(stage, extra) {
+  fetch(N8N_WEBHOOK, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    keepalive: true,
+    body: JSON.stringify(Object.assign({
+      type: 'event',
+      stage: stage,
+      mobile: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent),
+      contact_name: lastContact.name,
+      contact_phone: lastContact.phone
+    }, extra || {}))
+  }).catch(() => {});
+}
+
 window.fbAsyncInit = function () {
   FB.init({ appId: APP_ID, autoLogAppEvents: true, xfbml: true, version: GRAPH_VERSION });
 };
 
 window.addEventListener('message', (event) => {
-  if (!event.origin.endsWith('facebook.com')) return;
-  try {
-    const data = JSON.parse(event.data);
-    if (data.type === 'WA_EMBEDDED_SIGNUP') {
-      if (data.event === 'CANCEL') {
-        show('The window was closed before finishing. Click Connect WhatsApp to try again.', 'err');
-        setBusy(false);
-        return;
-      }
-      if (data.event === 'ERROR') {
-        show('Meta could not finish the setup. Please try again, or write to info@rindax.com and we will help.', 'err');
-        console.log('Meta error', data.data);
-        setBusy(false);
-        return;
-      }
-      signupData = data.data || {};
-      show('Almost done...');
-      trySend();
-    }
-  } catch (e) {
-    /* non-JSON message from Facebook, ignore */
+  let host = '';
+  try { host = new URL(event.origin).hostname; } catch (e) { return; }
+  if (!/(^|\.)facebook\.com$/.test(host)) return;
+  let data;
+  try { data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data; } catch (e) { return; }
+  if (!data || data.type !== 'WA_EMBEDDED_SIGNUP') return;
+  if (data.event === 'CANCEL') {
+    logStep('cancel', { step: (data.data || {}).current_step || '' });
+    if (authCode) return; /* code already here, the signup goes on */
+    show('The window was closed before finishing. Click Connect WhatsApp to try again.', 'err');
+    setBusy(false);
+    return;
+  }
+  if (data.event === 'ERROR') {
+    logStep('meta_error', { error: String((data.data || {}).error_message || '').slice(0, 200) });
+    show('Meta could not finish the setup. Please try again, or write to info@rindax.com and we will help.', 'err');
+    setBusy(false);
+    return;
+  }
+  const d = data.data || {};
+  if (d.waba_id || d.phone_number_id) {
+    signupData = { waba_id: d.waba_id || '', phone_number_id: d.phone_number_id || '' };
+    savePending();
+    logStep('finish', { event: data.event || '', waba_id: signupData.waba_id, phone_number_id: signupData.phone_number_id });
+    if (authCode) { sendSignup(); } else { show('Almost done. Finish the last step in the Meta window, then close it to come back here.'); }
   }
 });
 
-function trySend() {
-  if (sent || !authCode || !signupData) return;
+function sendSignup() {
+  if (sent || !authCode) return;
+  if (codeWaitTimer) { clearTimeout(codeWaitTimer); codeWaitTimer = null; }
   sent = true;
+  savePending();
   show('Connecting your number to RINDAX...');
+  const info = signupData || {};
   fetch(N8N_WEBHOOK, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    keepalive: true,
     body: JSON.stringify({
       code: authCode,
-      waba_id: signupData.waba_id,
-      phone_number_id: signupData.phone_number_id,
+      waba_id: info.waba_id || '',
+      phone_number_id: info.phone_number_id || '',
       pin: '',
       test_to: '',
-      contact_name: contact().name,
-      contact_phone: contact().phone
+      contact_name: lastContact.name,
+      contact_phone: lastContact.phone
     })
   })
     .then((r) => r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status })))
     .then((res) => {
+      clearPending();
       if (res.ok) {
         show('Your WhatsApp number is connected. You can close this page.', 'ok');
       } else {
@@ -212,32 +253,77 @@ function trySend() {
       }
       setBusy(false);
     })
-    .catch((err) => {
-      show('Could not reach RINDAX right now. Please check your internet and try again.', 'err');
+    .catch(() => {
+      /* keep the code so a reload within a few minutes can send it again */
+      sent = false;
+      savePending();
+      show('Could not reach RINDAX right now. Please check your internet and reload this page within 4 minutes.', 'err');
       setBusy(false);
     });
 }
 
 const fbLoginCallback = (response) => {
-  if (response.authResponse && response.authResponse.code) {
+  if (response && response.authResponse && response.authResponse.code) {
     authCode = response.authResponse.code;
-    trySend();
+    savePending();
+    logStep('code', { has_info: !!signupData });
+    if (signupData) { sendSignup(); return; }
+    /* Phones sometimes miss Meta's finish message. Wait a moment, then send
+       the code anyway; the server finds the WhatsApp account itself. */
+    show('Almost done...');
+    codeWaitTimer = setTimeout(sendSignup, 4000);
   } else {
-    show('Facebook login was not completed. Click Connect WhatsApp to try again.', 'err');
+    logStep('no_code', { status: (response && response.status) || '', has_info: !!signupData });
+    if (signupData) {
+      show('Meta finished, but the login did not come back to this page. Please click Connect WhatsApp once more and choose the same account; it only takes a minute.', 'err');
+    } else {
+      show('Facebook login was not completed. Click Connect WhatsApp to try again.', 'err');
+    }
     setBusy(false);
   }
 };
+
+/* On a phone, Meta opens in a new tab. If someone comes back to this page
+   and nothing has arrived, tell them what to do and let them try again. */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  /* give Meta a few seconds to hand back the login first */
+  setTimeout(() => {
+  if (document.visibilityState !== 'visible' || !busy || sent || authCode) return;
+  if (!flowStartedAt || Date.now() - flowStartedAt < 15000) return;
+  logStep('back_without_code', { has_info: !!signupData });
+  show('Still waiting for Meta. If you finished all the steps, close the Meta tab (tap X), not Continue, so it comes back here. If it does not, click Connect WhatsApp again.', 'err');
+  setBusy(false);
+  }, 5000);
+});
+
+/* If the page reloaded in the middle (phones do this), send a code that
+   already arrived but was not delivered yet. */
+(function resumePending() {
+  let p = null;
+  try { p = JSON.parse(sessionStorage.getItem(STORE_KEY) || 'null'); } catch (e) {}
+  if (!p) return;
+  if (!p.code || p.sent || Date.now() - (p.t || 0) > CODE_LIFE_MS) { clearPending(); return; }
+  authCode = p.code;
+  signupData = p.info || null;
+  lastContact = p.contact || lastContact;
+  setBusy(true);
+  sendSignup();
+})();
 
 btn.addEventListener('click', () => {
   if (!formOk()) { show('Please enter your name and a valid contact number first.', 'err'); return; }
   if (typeof FB === 'undefined') { show('The page is still loading. Please try again in a moment.', 'err'); return; }
   const c = contact();
+  lastContact = { name: c.name, phone: c.phone };
   fetch(N8N_WEBHOOK, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ type: 'lead', contact_name: c.name, contact_phone: c.phone })
   }).catch(() => {});
-  signupData = null; authCode = null; sent = false;
+  signupData = null; authCode = null; sent = false; clearPending();
+  if (codeWaitTimer) { clearTimeout(codeWaitTimer); codeWaitTimer = null; }
+  flowStartedAt = Date.now();
   setBusy(true);
   show('Opening Meta signup...');
   FB.login(fbLoginCallback, {
