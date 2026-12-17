@@ -217,7 +217,7 @@ window.addEventListener('message', (event) => {
     signupData = { waba_id: d.waba_id || '', phone_number_id: d.phone_number_id || '' };
     savePending();
     logStep('finish', { event: data.event || '', waba_id: signupData.waba_id, phone_number_id: signupData.phone_number_id });
-    if (authCode) { sendSignup(); } else { show('Almost done. Finish the last step in the Meta window, then close it to come back here.'); }
+    if (authCode) { sendSignup(); } else { show('Almost done...'); }
   }
 });
 
@@ -284,7 +284,7 @@ const fbLoginCallback = (response) => {
 };
 
 /* On a phone, Meta opens in a new tab. If someone comes back to this page
-   and nothing has arrived, tell them what to do and let them try again. */
+   and nothing has arrived, let them try again. */
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   /* give Meta a few seconds to hand back the login first */
@@ -292,7 +292,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !busy || sent || authCode) return;
   if (!flowStartedAt || Date.now() - flowStartedAt < 15000) return;
   logStep('back_without_code', { has_info: !!signupData });
-  show('Still waiting for Meta. If you finished all the steps, close the Meta tab (tap X), not Continue, so it comes back here. If it does not, click Connect WhatsApp again.', 'err');
+  show('Waiting for Meta to finish. If the Meta window closed before the last step, click Connect WhatsApp to try again.');
   setBusy(false);
   }, 5000);
 });
