@@ -33,6 +33,8 @@
 .cx-field .iti__selected-dial-code{font-size:14px;color:#3a4252}
 .cx-field .iti__country-list{font-size:14px}
 .cx-field.bad input{border-color:#c0284a}
+.cx-err{display:none;margin:4px 0 0;font-size:12.5px;line-height:1.3;color:#c0284a}
+.cx-field.bad .cx-err{display:block}
 @media (max-width:560px){.cx-form{gap:8px}.cx-field input{padding:8px 10px}.connect-card{padding:16px}.wa-btn{padding:12px 18px}.band.cx-hero{padding-top:22px;padding-bottom:18px}.band.cx-main{padding-top:14px}}
 .status{margin-top:20px;padding:14px 16px;border-radius:10px;background:#f3f6fb;font-size:15px;line-height:1.5;display:none}
 .status.ok{background:#e8f7ee;color:#11603a}
@@ -62,7 +64,7 @@ p.cx-note{display:block;max-width:560px;margin:22px auto 0;font-size:13px;line-h
   <div class="connect-card">
     <div class="cx-form">
       <div class="cx-field"><label for="cName">Contact name</label><input id="cName" type="text" name="name" autocomplete="name" maxlength="80" placeholder="Enter your name"></div>
-      <div class="cx-field"><label for="cPhone">Contact number</label><input id="cPhone" type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="Enter your contact number"></div>
+      <div class="cx-field"><label for="cPhone">Contact number</label><input id="cPhone" aria-describedby="cPhoneErr" type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="Enter your contact number"><p class="cx-err" id="cPhoneErr" role="alert">Enter a valid number</p></div>
     </div>
     <button class="wa-btn" id="connectBtn" type="button" disabled>Connect WhatsApp</button>
     <div class="status" id="status" role="status" aria-live="polite"></div>
@@ -133,10 +135,16 @@ function setBusy(v) { busy = v; refreshBtn(); }
 nameEl.addEventListener('input', refreshBtn);
 phoneEl.addEventListener('input', refreshBtn);
 phoneEl.addEventListener('countrychange', refreshBtn);
-phoneEl.addEventListener('blur', () => {
-  phoneEl.closest('.cx-field').classList.toggle('bad', phoneEl.value.trim() !== '' && !phoneOk());
-});
-phoneEl.addEventListener('focus', () => phoneEl.closest('.cx-field').classList.remove('bad'));
+let phoneTouched = false;
+function showPhoneError() {
+  const digits = phoneEl.value.replace(/\D/g, '').length;
+  const show = phoneEl.value.trim() !== '' && (phoneTouched || digits >= 10) && !phoneOk();
+  phoneEl.closest('.cx-field').classList.toggle('bad', show);
+  phoneEl.setAttribute('aria-invalid', show ? 'true' : 'false');
+}
+phoneEl.addEventListener('input', showPhoneError);
+phoneEl.addEventListener('countrychange', showPhoneError);
+phoneEl.addEventListener('blur', () => { if (phoneEl.value.trim() !== '') phoneTouched = true; showPhoneError(); });
 refreshBtn();
 let signupData = null;
 let authCode = null;
