@@ -211,3 +211,18 @@ footer .legal{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.12);paddin
 .demo{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line)}.demo a{background:#101a33}.demo figcaption{flex:1}
 .demo-band{padding-bottom:clamp(28px,3vw,44px)}.after-demo{padding-top:clamp(28px,3vw,44px)}
 .brand::after{content:"\2122";margin-left:-11px;letter-spacing:0}
+
+/* Voice reply plan block in the home hero */
+.hero-top{display:grid;gap:clamp(28px,4vw,44px);align-items:start}
+@media(min-width:961px){.hero-top{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.voice-plan{background:#0e2a63;border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:clamp(18px,2.4vw,26px);display:grid;gap:14px;justify-items:center;text-align:center}
+.voice-plan .vp-label{text-transform:uppercase;letter-spacing:.08em;font-size:12.5px;font-weight:600;color:#ff6b9e}
+.voice-plan h2{margin:0;font-size:clamp(21px,2.2vw,26px);line-height:1.25;color:#fff;text-wrap:balance}
+.voice-plan h2 em{font-style:normal;color:#ff6b9e}
+.voice-plan .vp-price{margin:0;font-weight:600;color:#fff;font-size:17px}
+.vp-tabs{display:inline-flex;gap:6px;background:rgba(255,255,255,.08);padding:4px;border-radius:999px}
+.vp-tab{min-height:40px;padding:0 18px;border-radius:999px;border:0;background:transparent;color:var(--onband-dim);font:inherit;font-weight:600;font-size:15px;cursor:pointer}
+.vp-tab[aria-selected="true"]{background:var(--magenta);color:#fff}
+.vp-tab:focus-visible{outline:3px solid #ff6b9e;outline-offset:2px}
+.vp-video{display:block;width:100%;max-width:340px;height:auto;aspect-ratio:720/934;border-radius:14px;background:#06142f}
+.voice-plan .vp-note{margin:0;font-size:15px;color:var(--onband-dim);max-width:36ch}
